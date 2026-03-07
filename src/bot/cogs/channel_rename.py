@@ -3,12 +3,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import datetime
+from re import Pattern
 
 import discord
 from discord import Interaction, app_commands
 from discord.ext import commands
 
-CLOSED_CHANNEL_PATTERN = re.compile(r"^closed-(?P<base>.+?)(?:-\d{8})?$")
 MAX_CHANNEL_NAME_LENGTH = 100
 
 
@@ -37,6 +37,7 @@ class RenameConfirmView(discord.ui.View):
     async def confirm(
         self, interaction: Interaction, button: discord.ui.Button[discord.ui.View]
     ) -> None:
+        del button
         self.confirmed = True
         self.stop()
         await interaction.response.defer()
@@ -45,6 +46,7 @@ class RenameConfirmView(discord.ui.View):
     async def cancel(
         self, interaction: Interaction, button: discord.ui.Button[discord.ui.View]
     ) -> None:
+        del button
         self.confirmed = False
         self.stop()
         await interaction.response.defer()
@@ -58,27 +60,28 @@ class ChannelRenameCog(commands.Cog):
     def _format_created_date(created_at: datetime) -> str:
         return created_at.strftime("%Y%m%d")
 
-    @classmethod
-    def _build_renamed_channel_name(cls, old_name: str, created_at: datetime) -> str | None:
-        match = CLOSED_CHANNEL_PATTERN.match(old_name)
-        if not match:
-            return None
+    @staticmethod
+    def _compile_regex(pattern: str) -> Pattern[str]:
+        return re.compile(pattern)
 
-        base = match.group("base")
+    @classmethod
+    def _build_renamed_channel_name(cls, old_name: str, created_at: datetime) -> str:
         date_str = cls._format_created_date(created_at)
         suffix = f"-{date_str}"
-        max_base_len = MAX_CHANNEL_NAME_LENGTH - len("closed-") - len(suffix)
-        truncated_base = base[:max_base_len]
-        return f"closed-{truncated_base}{suffix}"
+        max_name_len = MAX_CHANNEL_NAME_LENGTH - len(suffix)
+        return f"{old_name[:max_name_len]}{suffix}"
 
     @classmethod
     def _collect_rename_plans(
-        cls, channels: list[discord.abc.GuildChannel], category_name: str
+        cls,
+        channels: list[discord.abc.GuildChannel],
+        category_pattern: Pattern[str],
+        source_pattern: Pattern[str],
     ) -> list[RenamePlan]:
         plans: list[RenamePlan] = []
         for channel in channels:
             category = getattr(channel, "category", None)
-            if category is None or category.name != category_name:
+            if category is None or not category_pattern.fullmatch(category.name):
                 continue
 
             old_name = getattr(channel, "name", "")
@@ -87,8 +90,11 @@ class ChannelRenameCog(commands.Cog):
             if created_at is None or channel_id is None:
                 continue
 
+            if not source_pattern.fullmatch(old_name):
+                continue
+
             new_name = cls._build_renamed_channel_name(old_name, created_at)
-            if new_name is None or new_name == old_name:
+            if new_name == old_name:
                 continue
 
             plans.append(RenamePlan(channel_id=channel_id, old_name=old_name, new_name=new_name))
@@ -96,9 +102,13 @@ class ChannelRenameCog(commands.Cog):
         return plans
 
     @staticmethod
-    def _format_preview_message(category_name: str, plans: list[RenamePlan]) -> str:
+    def _format_preview_message(
+        category_regex: str, source_regex: str, plans: list[RenamePlan]
+    ) -> str:
         lines = [
-            f"カテゴリ `{category_name}` の対象チャンネルを以下のように変更します:",
+            "以下の条件に一致したチャンネル名を変更します:",
+            f"- カテゴリ正規表現: `{category_regex}`",
+            f"- チャンネル名正規表現(置換元): `{source_regex}`",
             "",
         ]
         for plan in plans:
@@ -109,11 +119,18 @@ class ChannelRenameCog(commands.Cog):
 
     @app_commands.command(
         name="rename-closed-channels",
-        description="指定カテゴリ内の closed-* チャンネル名に作成日を付与します。",
+        description="カテゴリ/チャンネル名の正規表現に一致するチャンネル名へ作成日を付与します。",
+    )
+    @app_commands.describe(
+        category_regex="カテゴリ名に対する正規表現（fullmatch）",
+        source_regex="チャンネル名に対する正規表現（fullmatch）",
     )
     @app_commands.checks.has_permissions(manage_channels=True)
     async def rename_closed_channels(
-        self, interaction: Interaction, category_name: str
+        self,
+        interaction: Interaction,
+        category_regex: str,
+        source_regex: str,
     ) -> None:
         if interaction.guild is None:
             await interaction.response.send_message(
@@ -121,7 +138,20 @@ class ChannelRenameCog(commands.Cog):
             )
             return
 
-        plans = self._collect_rename_plans(interaction.guild.channels, category_name)
+        try:
+            category_pattern = self._compile_regex(category_regex)
+            source_pattern = self._compile_regex(source_regex)
+        except re.error as exc:
+            await interaction.response.send_message(
+                f"正規表現が不正です: {exc}", ephemeral=True
+            )
+            return
+
+        plans = self._collect_rename_plans(
+            interaction.guild.channels,
+            category_pattern=category_pattern,
+            source_pattern=source_pattern,
+        )
         if not plans:
             await interaction.response.send_message(
                 "条件に一致する変更対象チャンネルが見つかりませんでした。", ephemeral=True
@@ -130,7 +160,7 @@ class ChannelRenameCog(commands.Cog):
 
         view = RenameConfirmView(author_id=interaction.user.id)
         await interaction.response.send_message(
-            self._format_preview_message(category_name, plans),
+            self._format_preview_message(category_regex, source_regex, plans),
             ephemeral=True,
             view=view,
         )
@@ -145,7 +175,9 @@ class ChannelRenameCog(commands.Cog):
         failed_lines: list[str] = []
 
         channels_by_id: dict[int, discord.abc.GuildChannel] = {
-            channel.id: channel for channel in interaction.guild.channels if hasattr(channel, "id")
+            channel.id: channel
+            for channel in interaction.guild.channels
+            if hasattr(channel, "id")
         }
 
         for plan in plans:

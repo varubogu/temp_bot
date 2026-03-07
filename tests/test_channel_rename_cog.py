@@ -29,31 +29,36 @@ def test_build_renamed_channel_name_appends_created_date() -> None:
     assert renamed == "closed-1234-20240506"
 
 
-def test_build_renamed_channel_name_returns_none_for_non_closed_name() -> None:
+def test_build_renamed_channel_name_truncates_when_exceeding_limit() -> None:
     created_at = datetime(2024, 5, 6, tzinfo=timezone.utc)
+    old_name = "a" * 100
 
-    renamed = ChannelRenameCog._build_renamed_channel_name("general", created_at)
+    renamed = ChannelRenameCog._build_renamed_channel_name(old_name, created_at)
 
-    assert renamed is None
+    assert len(renamed) == 100
+    assert renamed.endswith("-20240506")
 
 
-def test_collect_rename_plans_filters_by_category_and_name() -> None:
+def test_collect_rename_plans_filters_by_regex() -> None:
     created_at = datetime(2024, 5, 6, tzinfo=timezone.utc)
-    target_category = FakeCategory(name="ticket")
+    target_category = FakeCategory(name="ticket-closed")
 
     channels = [
         FakeChannel(id=1, name="closed-100", created_at=created_at, category=target_category),
-        FakeChannel(id=2, name="open-200", created_at=created_at, category=target_category),
+        FakeChannel(id=2, name="closed-abc", created_at=created_at, category=target_category),
         FakeChannel(
             id=3,
             name="closed-300",
             created_at=created_at,
             category=FakeCategory(name="other"),
         ),
-        FakeChannel(id=4, name="closed-400-20240506", created_at=created_at, category=target_category),
     ]
 
-    plans = ChannelRenameCog._collect_rename_plans(channels, "ticket")
+    plans = ChannelRenameCog._collect_rename_plans(
+        channels,
+        category_pattern=ChannelRenameCog._compile_regex(r"ticket-closed"),
+        source_pattern=ChannelRenameCog._compile_regex(r"closed-[0-9]+"),
+    )
 
     assert len(plans) == 1
     assert plans[0].channel_id == 1
@@ -90,3 +95,23 @@ def test_channel_rename_command_handler_does_not_use_reserved_prefixes() -> None
     assert all(
         not method_name.startswith(("cog_", "bot_")) for method_name in command_methods
     )
+
+def test_collect_rename_plans_uses_fullmatch_for_category_regex() -> None:
+    created_at = datetime(2024, 5, 6, tzinfo=timezone.utc)
+    channels = [
+        FakeChannel(
+            id=10,
+            name="closed-100",
+            created_at=created_at,
+            category=FakeCategory(name="ticket-closed"),
+        )
+    ]
+
+    plans = ChannelRenameCog._collect_rename_plans(
+        channels,
+        category_pattern=ChannelRenameCog._compile_regex(r"ticket"),
+        source_pattern=ChannelRenameCog._compile_regex(r"closed-[0-9]+"),
+    )
+
+    assert plans == []
+
