@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Protocol
 
 from discord.ext import commands
 
@@ -13,6 +13,24 @@ COGS_PACKAGE = "bot.cogs"
 
 class CogOperationError(RuntimeError):
     """Raised when a cog operation fails in a controlled way."""
+
+
+class LoadExtensionCapable(Protocol):
+    async def load_extension(
+        self, name: str, *, package: str | None = None
+    ) -> None: ...
+
+
+class UnloadExtensionCapable(Protocol):
+    async def unload_extension(
+        self, name: str, *, package: str | None = None
+    ) -> None: ...
+
+
+class ReloadExtensionCapable(Protocol):
+    async def reload_extension(
+        self, name: str, *, package: str | None = None
+    ) -> None: ...
 
 
 def discover_cog_modules(cogs_dir: Path | None = None) -> list[str]:
@@ -28,7 +46,9 @@ def discover_cog_modules(cogs_dir: Path | None = None) -> list[str]:
     return modules
 
 
-async def load_extensions(bot: commands.Bot, modules: Iterable[str]) -> dict[str, str]:
+async def load_extensions(
+    bot: LoadExtensionCapable, modules: Iterable[str]
+) -> dict[str, str]:
     """Load extensions and return per-module status messages."""
     results: dict[str, str] = {}
     for module in modules:
@@ -51,7 +71,7 @@ async def load_extensions(bot: commands.Bot, modules: Iterable[str]) -> dict[str
     return results
 
 
-async def load_extension_safe(bot: commands.Bot, module: str) -> str:
+async def load_extension_safe(bot: LoadExtensionCapable, module: str) -> str:
     try:
         await bot.load_extension(module)
         LOGGER.info("Loaded extension %s", module)
@@ -64,7 +84,7 @@ async def load_extension_safe(bot: commands.Bot, module: str) -> str:
         raise CogOperationError(f"Failed to load {module}: {exc.original!r}") from exc
 
 
-async def unload_extension_safe(bot: commands.Bot, module: str) -> str:
+async def unload_extension_safe(bot: UnloadExtensionCapable, module: str) -> str:
     try:
         await bot.unload_extension(module)
         LOGGER.info("Unloaded extension %s", module)
@@ -75,7 +95,7 @@ async def unload_extension_safe(bot: commands.Bot, module: str) -> str:
         raise CogOperationError(f"Extension not found: {module}") from exc
 
 
-async def reload_extension_safe(bot: commands.Bot, module: str) -> str:
+async def reload_extension_safe(bot: ReloadExtensionCapable, module: str) -> str:
     try:
         await bot.reload_extension(module)
         LOGGER.info("Reloaded extension %s", module)

@@ -24,7 +24,7 @@ class FakeChannel:
 def test_build_renamed_channel_name_appends_created_date() -> None:
     created_at = datetime(2024, 5, 6, tzinfo=timezone.utc)
 
-    renamed = ChannelRenameCog._build_renamed_channel_name("closed-1234", created_at)
+    renamed = ChannelRenameCog.build_renamed_channel_name("closed-1234", created_at)
 
     assert renamed == "closed-1234-20240506"
 
@@ -33,7 +33,7 @@ def test_build_renamed_channel_name_truncates_when_exceeding_limit() -> None:
     created_at = datetime(2024, 5, 6, tzinfo=timezone.utc)
     old_name = "a" * 100
 
-    renamed = ChannelRenameCog._build_renamed_channel_name(old_name, created_at)
+    renamed = ChannelRenameCog.build_renamed_channel_name(old_name, created_at)
 
     assert len(renamed) == 100
     assert renamed.endswith("-20240506")
@@ -58,10 +58,10 @@ def test_collect_rename_plans_filters_by_regex() -> None:
         ),
     ]
 
-    plans = ChannelRenameCog._collect_rename_plans(
+    plans = ChannelRenameCog.collect_rename_plans(
         channels,
-        category_pattern=ChannelRenameCog._compile_regex(r"ticket-closed"),
-        source_pattern=ChannelRenameCog._compile_regex(r"closed-[0-9]+"),
+        category_pattern=ChannelRenameCog.compile_regex(r"ticket-closed"),
+        source_pattern=ChannelRenameCog.compile_regex(r"closed-[0-9]+"),
     )
 
     assert len(plans) == 1
@@ -112,10 +112,10 @@ def test_collect_rename_plans_uses_fullmatch_for_category_regex() -> None:
         )
     ]
 
-    plans = ChannelRenameCog._collect_rename_plans(
+    plans = ChannelRenameCog.collect_rename_plans(
         channels,
-        category_pattern=ChannelRenameCog._compile_regex(r"ticket"),
-        source_pattern=ChannelRenameCog._compile_regex(r"closed-[0-9]+"),
+        category_pattern=ChannelRenameCog.compile_regex(r"ticket"),
+        source_pattern=ChannelRenameCog.compile_regex(r"closed-[0-9]+"),
     )
 
     assert plans == []

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import discord
 from discord import Interaction, app_commands
 from discord.ext import commands
 
@@ -38,12 +39,16 @@ class AdminCog(commands.Cog):
 
     @staticmethod
     async def _is_admin(interaction: Interaction) -> bool:
-        if interaction.user.guild_permissions.administrator:
+        user = interaction.user
+        if not isinstance(user, discord.Member):
+            return False
+
+        if user.guild_permissions.administrator:
             return True
-        if interaction.user.guild_permissions.manage_guild:
+        if user.guild_permissions.manage_guild:
             return True
 
-        roles = getattr(interaction.user, "roles", [])
+        roles = user.roles
         return any(role.name.lower() == "admin" for role in roles)
 
     admin_check = app_commands.check(_is_admin)
@@ -92,7 +97,7 @@ class AdminCog(commands.Cog):
         discovered = discover_cog_modules()
         loaded = set(self.bot.extensions.keys())
 
-        lines = []
+        lines: list[str] = []
         for module in discovered:
             state = "ON" if module in loaded else "OFF"
             lines.append(f"• {module} [{state}]")

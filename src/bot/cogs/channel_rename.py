@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from re import Pattern
+from typing import Any, Protocol, Sequence, cast
 
 import discord
 from discord import Interaction, app_commands
@@ -17,6 +18,29 @@ class RenamePlan:
     channel_id: int
     old_name: str
     new_name: str
+
+
+class CategoryLike(Protocol):
+    @property
+    def name(self) -> str: ...
+
+
+class ChannelForPlan(Protocol):
+    @property
+    def id(self) -> int: ...
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def created_at(self) -> datetime: ...
+
+    @property
+    def category(self) -> CategoryLike | None: ...
+
+
+class EditableChannel(ChannelForPlan, Protocol):
+    async def edit(self, *, name: str, reason: str | None = None) -> Any: ...
 
 
 class RenameConfirmView(discord.ui.View):
@@ -57,54 +81,49 @@ class ChannelRenameCog(commands.Cog):
         self.bot = bot
 
     @staticmethod
-    def _format_created_date(created_at: datetime) -> str:
+    def format_created_date(created_at: datetime) -> str:
         return created_at.strftime("%Y%m%d")
 
     @staticmethod
-    def _compile_regex(pattern: str) -> Pattern[str]:
+    def compile_regex(pattern: str) -> Pattern[str]:
         return re.compile(pattern)
 
     @classmethod
-    def _build_renamed_channel_name(cls, old_name: str, created_at: datetime) -> str:
-        date_str = cls._format_created_date(created_at)
+    def build_renamed_channel_name(cls, old_name: str, created_at: datetime) -> str:
+        date_str = cls.format_created_date(created_at)
         suffix = f"-{date_str}"
         max_name_len = MAX_CHANNEL_NAME_LENGTH - len(suffix)
         return f"{old_name[:max_name_len]}{suffix}"
 
     @classmethod
-    def _collect_rename_plans(
+    def collect_rename_plans(
         cls,
-        channels: list[discord.abc.GuildChannel],
+        channels: Sequence[ChannelForPlan],
         category_pattern: Pattern[str],
         source_pattern: Pattern[str],
     ) -> list[RenamePlan]:
         plans: list[RenamePlan] = []
         for channel in channels:
-            category = getattr(channel, "category", None)
+            category = channel.category
             if category is None or not category_pattern.fullmatch(category.name):
                 continue
 
-            old_name = getattr(channel, "name", "")
-            created_at = getattr(channel, "created_at", None)
-            channel_id = getattr(channel, "id", None)
-            if created_at is None or channel_id is None:
-                continue
-
+            old_name = channel.name
             if not source_pattern.fullmatch(old_name):
                 continue
 
-            new_name = cls._build_renamed_channel_name(old_name, created_at)
+            new_name = cls.build_renamed_channel_name(old_name, channel.created_at)
             if new_name == old_name:
                 continue
 
             plans.append(
-                RenamePlan(channel_id=channel_id, old_name=old_name, new_name=new_name)
+                RenamePlan(channel_id=channel.id, old_name=old_name, new_name=new_name)
             )
 
         return plans
 
     @staticmethod
-    def _format_preview_message(
+    def format_preview_message(
         category_regex: str, source_regex: str, plans: list[RenamePlan]
     ) -> str:
         lines = [
@@ -141,15 +160,15 @@ class ChannelRenameCog(commands.Cog):
             return
 
         try:
-            category_pattern = self._compile_regex(category_regex)
-            source_pattern = self._compile_regex(source_regex)
+            category_pattern = self.compile_regex(category_regex)
+            source_pattern = self.compile_regex(source_regex)
         except re.error as exc:
             await interaction.response.send_message(
                 f"正規表現が不正です: {exc}", ephemeral=True
             )
             return
 
-        plans = self._collect_rename_plans(
+        plans = self.collect_rename_plans(
             interaction.guild.channels,
             category_pattern=category_pattern,
             source_pattern=source_pattern,
@@ -163,7 +182,7 @@ class ChannelRenameCog(commands.Cog):
 
         view = RenameConfirmView(author_id=interaction.user.id)
         await interaction.response.send_message(
-            self._format_preview_message(category_regex, source_regex, plans),
+            self.format_preview_message(category_regex, source_regex, plans),
             ephemeral=True,
             view=view,
         )
@@ -179,11 +198,10 @@ class ChannelRenameCog(commands.Cog):
         renamed_count = 0
         failed_lines: list[str] = []
 
-        channels_by_id: dict[int, discord.abc.GuildChannel] = {
-            channel.id: channel
-            for channel in interaction.guild.channels
-            if hasattr(channel, "id")
-        }
+        channels_by_id: dict[int, EditableChannel] = {}
+        for channel in interaction.guild.channels:
+            if hasattr(channel, "edit"):
+                channels_by_id[channel.id] = cast(EditableChannel, channel)
 
         for plan in plans:
             channel = channels_by_id.get(plan.channel_id)

@@ -12,14 +12,17 @@ class FakeBot:
     def __init__(self) -> None:
         self.loaded: set[str] = set()
 
-    async def load_extension(self, module: str) -> None:
-        if module == "bot.cogs.missing":
-            raise commands.ExtensionNotFound(module)
-        if module == "bot.cogs.broken":
-            raise commands.ExtensionFailed(module, RuntimeError("boom"))
-        if module in self.loaded:
-            raise commands.ExtensionAlreadyLoaded(module)
-        self.loaded.add(module)
+    async def load_extension(
+        self, name: str, *, package: str | None = None
+    ) -> None:
+        del package
+        if name == "bot.cogs.missing":
+            raise commands.ExtensionNotFound(name)
+        if name == "bot.cogs.broken":
+            raise commands.ExtensionFailed(name, RuntimeError("boom"))
+        if name in self.loaded:
+            raise commands.ExtensionAlreadyLoaded(name)
+        self.loaded.add(name)
 
 
 @pytest.fixture
