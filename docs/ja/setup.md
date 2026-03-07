@@ -20,7 +20,18 @@ uv run python -m bot.main
 uv run pytest
 ```
 
-## 4. Cog のON/OFF運用
+## 4. 開発時の品質チェック（必須）
+
+コミット/PR 前には、次の 3 つを同じタイミングで実施してください。
+
+```bash
+uv run ruff format .
+uv run ruff check .
+```
+
+- VS Code の Pylance は `python.analysis.typeCheckingMode = "strict"` に設定し、Problems に出る型エラーも Ruff と同じタイミングで解消してください。
+
+## 5. Cog のON/OFF運用
 
 - `src/bot/cogs/` にある Cog をモジュールとして読み込みます。
 - ランタイムでは管理者向けのスラッシュコマンド（`/cog-load`, `/cog-unload`, `/cog-reload`, `/cog-list`）で切り替え可能です。

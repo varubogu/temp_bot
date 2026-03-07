@@ -33,6 +33,15 @@ uv run python -m bot.main
 uv run pytest
 ```
 
+加えて、コミット/PR 前には次を実行してください。
+
+```bash
+uv run ruff format .
+uv run ruff check .
+```
+
+また、VS Code の Pylance は `python.analysis.typeCheckingMode = "strict"` で運用し、Problems 上の型エラーも同じタイミングで解消してください。
+
 ## 4. Cog の有効化/無効化
 
 機能は通常 `src/bot/cogs/` 配下の Cog モジュールとして管理します。Cog の有効化/無効化は、エントリポイント（例: `src/bot/main.py`）のロード処理で制御します。

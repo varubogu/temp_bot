@@ -15,4 +15,7 @@ This project is a **discord.py slash-command bot**. Keep contributions focused o
 ## Run and test commands
 - Run the bot with `uv run python -m bot.main` (or equivalent project entrypoint).
 - Run tests with `uv run pytest`.
+- Run formatting with `uv run ruff format .`.
+- Run lint checks with `uv run ruff check .`.
+- In VS Code, enable Pylance strict mode (`python.analysis.typeCheckingMode = "strict"`) and resolve its diagnostics at the same timing as Ruff checks (for example, before each commit/PR).
 - Use `uv run` for Python tooling to keep environments consistent.
