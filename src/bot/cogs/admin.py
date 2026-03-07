@@ -50,7 +50,7 @@ class AdminCog(commands.Cog):
 
     @app_commands.command(name="cog-load", description="Load a cog extension.")
     @admin_check
-    async def cog_load(self, interaction: Interaction, cog: str) -> None:
+    async def load_cog_command(self, interaction: Interaction, cog: str) -> None:
         module = self._normalize_module(cog)
         try:
             status = await load_extension_safe(self.bot, module)
@@ -62,7 +62,7 @@ class AdminCog(commands.Cog):
 
     @app_commands.command(name="cog-unload", description="Unload a cog extension.")
     @admin_check
-    async def cog_unload(self, interaction: Interaction, cog: str) -> None:
+    async def unload_cog_command(self, interaction: Interaction, cog: str) -> None:
         module = self._normalize_module(cog)
         try:
             status = await unload_extension_safe(self.bot, module)
@@ -74,7 +74,7 @@ class AdminCog(commands.Cog):
 
     @app_commands.command(name="cog-reload", description="Reload a cog extension.")
     @admin_check
-    async def cog_reload(self, interaction: Interaction, cog: str) -> None:
+    async def reload_cog_command(self, interaction: Interaction, cog: str) -> None:
         module = self._normalize_module(cog)
         try:
             status = await reload_extension_safe(self.bot, module)
@@ -86,7 +86,7 @@ class AdminCog(commands.Cog):
 
     @app_commands.command(name="cog-list", description="List available and loaded cogs.")
     @admin_check
-    async def cog_list(self, interaction: Interaction) -> None:
+    async def list_cogs_command(self, interaction: Interaction) -> None:
         discovered = discover_cog_modules()
         loaded = set(self.bot.extensions.keys())
 
