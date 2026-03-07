@@ -21,11 +21,15 @@ cp .env.example .env
 
 ## 2. 実行方法
 
+Bot は次のコマンドで起動できます。
+
 ```bash
 uv run python -m bot.main
 ```
 
 ## 3. テスト
+
+テストは以下で実行します。
 
 ```bash
 uv run pytest
@@ -33,7 +37,7 @@ uv run pytest
 
 ## 4. デプロイ前の確認
 
-デプロイ前には `uv run pytest` を実行し、テストがすべて成功していることを確認してください。
+デプロイ前には `uv run pytest` を実行し、失敗がない状態でリリースしてください。
 
 ## 5. Cog の有効化/無効化
 
@@ -41,3 +45,5 @@ uv run pytest
 
 - **有効化**: 対象 Cog を `load_extension(...)` の対象に追加する。
 - **無効化**: 対象 Cog をロード対象から外す（または `unload_extension(...)` を使う）。
+
+運用時は、必要な Cog のみをロードして起動時間と保守性を最適化してください。
