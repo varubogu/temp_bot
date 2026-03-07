@@ -46,3 +46,14 @@ uv run pytest
 ## 5. 追加ドキュメント
 
 詳細な `uv` ベースの開発手順は [setup.md](./setup.md) を参照してください。
+
+## 6. チャンネル名リネームコマンド
+
+`/rename-closed-channels` は、カテゴリ名・チャンネル名を **正規表現** で指定し、一致したチャンネル名に作成日 (`YYYYMMDD`) を付与します。
+
+- 引数1: `category_regex`（カテゴリ名に対する正規表現 / fullmatch）
+- 引数2: `source_regex`（チャンネル名に対する正規表現 = 置換元パターン / fullmatch）
+- 例: `category_regex=ticket-closed` / `source_regex=closed-[0-9]+`
+- 実行時: 変更予定一覧を ephemeral で表示し、"はい/いいえ" で続行確認
+
+チャンネル管理権限 (`Manage Channels`) が必要です。
