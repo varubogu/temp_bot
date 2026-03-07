@@ -1,0 +1,26 @@
+[project]
+name = "temp-bot"
+version = "0.1.0"
+description = "discord.py slash-command bot with cog-based feature toggling"
+readme = "docs/ja/README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "discord.py>=2.4.0,<3.0.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.0,<9.0.0",
+  "pytest-asyncio>=0.24.0,<1.0.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bot"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+asyncio_mode = "auto"
