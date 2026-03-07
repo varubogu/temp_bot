@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from bot.cog_loader import CogLoadError, discover_cogs, load_extensions, module_to_extension
+from bot.cog_loader import (
+    CogLoadError,
+    discover_cogs,
+    load_extensions,
+    module_to_extension,
+)
 
 
 class FakeBot:
