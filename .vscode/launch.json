@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "Python: Run Discord Bot",
-      "type": "python",
+      "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/src/bot/main.py",
       "console": "integratedTerminal",
