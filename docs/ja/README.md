@@ -58,7 +58,7 @@ uv run ruff check .
 
 ## 6. チャンネル名リネームコマンド
 
-`/rename-closed-channels` は、カテゴリ名・チャンネル名を **正規表現** で指定し、一致したチャンネル名に作成日 (`YYYYMMDD`) を付与します。
+`/rename-channel-created_at` は、カテゴリ名・チャンネル名を **正規表現** で指定し、一致したチャンネル名に作成日 (`YYYYMMDD`) を付与します。
 
 - 引数1: `category_regex`（カテゴリ名に対する正規表現 / fullmatch）
 - 引数2: `source_regex`（チャンネル名に対する正規表現 = 置換元パターン / fullmatch）

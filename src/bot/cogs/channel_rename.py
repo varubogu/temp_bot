@@ -139,7 +139,7 @@ class ChannelRenameCog(commands.Cog):
         return "\n".join(lines)
 
     @app_commands.command(
-        name="rename-closed-channels",
+        name="rename-channel-created_at",
         description="カテゴリ/チャンネル名の正規表現に一致するチャンネル名へ作成日を付与します。",
     )
     @app_commands.describe(
@@ -210,7 +210,7 @@ class ChannelRenameCog(commands.Cog):
                 continue
             try:
                 await channel.edit(
-                    name=plan.new_name, reason="rename-closed-channels command"
+                    name=plan.new_name, reason="rename-channel-created_at command"
                 )
                 renamed_count += 1
             except discord.HTTPException as exc:
