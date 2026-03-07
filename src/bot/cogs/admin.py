@@ -84,7 +84,9 @@ class AdminCog(commands.Cog):
         except CogOperationError as exc:
             await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
 
-    @app_commands.command(name="cog-list", description="List available and loaded cogs.")
+    @app_commands.command(
+        name="cog-list", description="List available and loaded cogs."
+    )
     @admin_check
     async def list_cogs_command(self, interaction: Interaction) -> None:
         discovered = discover_cog_modules()

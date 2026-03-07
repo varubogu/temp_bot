@@ -44,8 +44,12 @@ def test_collect_rename_plans_filters_by_regex() -> None:
     target_category = FakeCategory(name="ticket-closed")
 
     channels = [
-        FakeChannel(id=1, name="closed-100", created_at=created_at, category=target_category),
-        FakeChannel(id=2, name="closed-abc", created_at=created_at, category=target_category),
+        FakeChannel(
+            id=1, name="closed-100", created_at=created_at, category=target_category
+        ),
+        FakeChannel(
+            id=2, name="closed-abc", created_at=created_at, category=target_category
+        ),
         FakeChannel(
             id=3,
             name="closed-300",
@@ -96,6 +100,7 @@ def test_channel_rename_command_handler_does_not_use_reserved_prefixes() -> None
         not method_name.startswith(("cog_", "bot_")) for method_name in command_methods
     )
 
+
 def test_collect_rename_plans_uses_fullmatch_for_category_regex() -> None:
     created_at = datetime(2024, 5, 6, tzinfo=timezone.utc)
     channels = [
@@ -114,4 +119,3 @@ def test_collect_rename_plans_uses_fullmatch_for_category_regex() -> None:
     )
 
     assert plans == []
-

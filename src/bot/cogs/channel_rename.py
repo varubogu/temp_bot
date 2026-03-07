@@ -97,7 +97,9 @@ class ChannelRenameCog(commands.Cog):
             if new_name == old_name:
                 continue
 
-            plans.append(RenamePlan(channel_id=channel_id, old_name=old_name, new_name=new_name))
+            plans.append(
+                RenamePlan(channel_id=channel_id, old_name=old_name, new_name=new_name)
+            )
 
         return plans
 
@@ -154,7 +156,8 @@ class ChannelRenameCog(commands.Cog):
         )
         if not plans:
             await interaction.response.send_message(
-                "条件に一致する変更対象チャンネルが見つかりませんでした。", ephemeral=True
+                "条件に一致する変更対象チャンネルが見つかりませんでした。",
+                ephemeral=True,
             )
             return
 
@@ -168,7 +171,9 @@ class ChannelRenameCog(commands.Cog):
         await view.wait()
 
         if view.confirmed is not True:
-            await interaction.edit_original_response(content="処理をキャンセルしました。", view=None)
+            await interaction.edit_original_response(
+                content="処理をキャンセルしました。", view=None
+            )
             return
 
         renamed_count = 0
@@ -186,7 +191,9 @@ class ChannelRenameCog(commands.Cog):
                 failed_lines.append(f"• `{plan.old_name}`: チャンネルが見つかりません")
                 continue
             try:
-                await channel.edit(name=plan.new_name, reason="rename-closed-channels command")
+                await channel.edit(
+                    name=plan.new_name, reason="rename-closed-channels command"
+                )
                 renamed_count += 1
             except discord.HTTPException as exc:
                 failed_lines.append(f"• `{plan.old_name}`: 変更失敗 ({exc})")
@@ -196,7 +203,9 @@ class ChannelRenameCog(commands.Cog):
             result_lines.append("\n失敗一覧:")
             result_lines.extend(failed_lines)
 
-        await interaction.edit_original_response(content="\n".join(result_lines), view=None)
+        await interaction.edit_original_response(
+            content="\n".join(result_lines), view=None
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

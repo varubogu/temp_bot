@@ -9,7 +9,9 @@ def test_admin_cog_command_handlers_do_not_use_reserved_prefixes() -> None:
     tree = ast.parse(module_path.read_text(encoding="utf-8"))
 
     admin_class = next(
-        node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "AdminCog"
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "AdminCog"
     )
     command_methods: list[str] = []
 
